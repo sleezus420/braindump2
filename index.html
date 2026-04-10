@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>brain dump</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0f0f0f; --bg2: #161616; --bg3: #1e1e1e;
+  --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
+  --text: #e8e6e0; --text2: #888884; --text3: #555552;
+  --accent: #c8f078; --accent2: #a8d458;
+  --amber: #f0a44a; --blue: #7eb8f7; --purple: #b8a4f8;
+  --mono: 'DM Mono', monospace; --sans: 'DM Sans', sans-serif;
+}
+body {
+  background: var(--bg); color: var(--text); font-family: var(--sans);
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  grid-template-rows: auto auto 1fr;
+}
+
+/* Header */
+header {
+  grid-column: 1 / -1;
+  padding: 1.2rem 2rem;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.logo { font-family: var(--mono); font-size: 13px; color: var(--text2); letter-spacing: 0.08em; }
+.logo span { color: var(--accent); }
+.date-display { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+
+/* Kanban strip */
+.kanban-strip {
+  grid-column: 1 / -1;
+  border-bottom: 1px solid var(--border);
+  padding: 1.25rem 2rem;
+  overflow-x: auto;
+  display: flex; gap: 10px;
+  scrollbar-width: none;
+}
+.kanban-strip::-webkit-scrollbar { display: none; }
+
+.k-col {
+  flex: 0 0 175px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  min-height: 80px;
+  transition: border-color 0.15s;
+}
+.k-col:hover { border-color: var(--border2); }
+.k-col-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.k-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+.k-dot-today   { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.k-dot-week    { background: var(--blue); }
+.k-dot-clients { background: var(--amber); }
+.k-dot-personal{ background: var(--purple); }
+.k-dot-custom  { background: var(--text3); }
+.k-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); flex: 1; }
+.k-count { font-family: var(--mono); font-size: 9px; color: var(--text3); background: var(--bg3); border-radius: 99px; padding: 1px 6px; }
+.k-card {
+  font-size: 11px; color: var(--text2);
+  background: var(--bg3); border-radius: 6px;
+  padding: 5px 8px; margin-bottom: 4px;
+  line-height: 1.4; cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.12s;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.k-card:hover { border-color: var(--border2); color: var(--text); }
+.k-card.done { opacity: 0.3; text-decoration: line-through; }
+.k-empty { font-family: var(--mono); font-size: 10px; color: var(--text3); text-align: center; padding: 8px 0; }
+
+/* Dashboard */
+.dashboard { padding: 2rem; overflow-y: auto; border-right: 1px solid var(--border); }
+.section { margin-bottom: 2.5rem; opacity: 0; transform: translateY(6px); animation: fadeUp 0.25s ease forwards; }
+@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+.section-header { display: flex; align-items: center; gap: 8px; margin-bottom: 0.85rem; }
+.section-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--text3); text-transform: uppercase; }
+.section-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.dot-today    { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.dot-week     { background: var(--blue); }
+.dot-clients  { background: var(--amber); }
+.dot-personal { background: var(--purple); }
+.dot-custom   { background: var(--text3); }
+.count-badge { margin-left: auto; font-family: var(--mono); font-size: 10px; color: var(--text3); background: var(--bg3); border: 1px solid var(--border); border-radius: 99px; padding: 2px 8px; }
+
+.task-list { display: flex; flex-direction: column; gap: 4px; }
+.task-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; transition: background 0.12s, border-color 0.12s; }
+.task-item:hover { background: var(--bg3); border-color: var(--border); }
+.task-item.done { opacity: 0.3; }
+.task-item.done .task-text { text-decoration: line-through; }
+.task-check { width: 15px; height: 15px; border-radius: 4px; border: 1px solid var(--border2); flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; transition: background 0.12s, border-color 0.12s; }
+.task-item.done .task-check { background: var(--accent); border-color: var(--accent); }
+.task-item.done .task-check::after { content: ''; width: 7px; height: 4px; border-left: 1.5px solid #0f0f0f; border-bottom: 1.5px solid #0f0f0f; transform: rotate(-45deg) translateY(-1px); display: block; }
+.task-text { font-size: 14px; color: var(--text); line-height: 1.5; flex: 1; }
+
+.client-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.client-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; transition: border-color 0.12s; }
+.client-card:hover { border-color: var(--border2); }
+.client-name { font-size: 12px; font-weight: 500; color: var(--text); margin-bottom: 7px; }
+.client-tasks { display: flex; flex-direction: column; gap: 3px; }
+.client-task-line { font-size: 12px; color: var(--text2); display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 2px 0; transition: color 0.12s; }
+.client-task-line:hover { color: var(--text); }
+.client-task-line.done { opacity: 0.35; text-decoration: line-through; }
+.mini-check { width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--border2); flex-shrink: 0; transition: background 0.12s; }
+.client-task-line.done .mini-check { background: var(--accent); border-color: var(--accent); }
+
+.stats-bar { display: flex; gap: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); margin-bottom: 0.25rem; }
+.stat { display: flex; flex-direction: column; gap: 2px; }
+.stat-num { font-family: var(--mono); font-size: 20px; font-weight: 500; color: var(--text); line-height: 1; }
+.stat-num.green { color: var(--accent); }
+.stat-num.amber { color: var(--amber); }
+.stat-label { font-family: var(--mono); font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; }
+
+.empty-state { padding: 2rem; text-align: center; color: var(--text3); font-size: 13px; border: 1px dashed var(--border); border-radius: 10px; font-family: var(--mono); }
+
+/* Input panel */
+.input-panel { padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; }
+.panel-title { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--text3); text-transform: uppercase; }
+.dump-area { flex: 1; background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; min-height: 220px; }
+textarea { flex: 1; background: transparent; border: none; outline: none; color: var(--text); font-family: var(--mono); font-size: 12px; line-height: 1.7; resize: none; min-height: 160px; }
+textarea::placeholder { color: var(--text3); }
+.parse-btn { width: 100%; padding: 11px; background: var(--accent); color: #0f0f0f; border: none; border-radius: 8px; font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.05em; cursor: pointer; transition: background 0.12s, transform 0.1s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.parse-btn:hover { background: var(--accent2); }
+.parse-btn:active { transform: scale(0.98); }
+.parse-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.spinner { width: 11px; height: 11px; border: 1.5px solid rgba(0,0,0,0.3); border-top-color: #0f0f0f; border-radius: 50%; animation: spin 0.6s linear infinite; display: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.tips { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1rem; }
+.tips-title { font-family: var(--mono); font-size: 9px; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+.tip-line { font-size: 11px; color: var(--text2); line-height: 1.6; padding: 2px 0; font-family: var(--mono); }
+.tip-line code { color: var(--accent); font-size: 10px; }
+.clear-btn { background: transparent; border: 1px solid var(--border); border-radius: 8px; padding: 7px 14px; color: var(--text3); font-family: var(--mono); font-size: 11px; cursor: pointer; transition: all 0.12s; width: 100%; }
+.clear-btn:hover { border-color: var(--border2); color: var(--text2); }
+.save-indicator { font-family: var(--mono); font-size: 9px; color: var(--accent); text-align: center; letter-spacing: 0.06em; opacity: 0; transition: opacity 0.3s; }
+.save-indicator.visible { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">brain<span>.</span>dump</div>
+  <div class="date-display" id="dateDisplay"></div>
+</header>
+
+<div class="kanban-strip" id="kanbanStrip"></div>
+
+<main class="dashboard" id="dashboard">
+  <div class="stats-bar" id="statsBar" style="display:none">
+    <div class="stat"><div class="stat-num green" id="statToday">0</div><div class="stat-label">dnes</div></div>
+    <div class="stat"><div class="stat-num" id="statWeek">0</div><div class="stat-label">týždeň</div></div>
+    <div class="stat"><div class="stat-num amber" id="statDone">0</div><div class="stat-label">hotovo</div></div>
+  </div>
+  <div id="sectionsContainer">
+    <div class="empty-state">napíš čo máš na srdci →</div>
+  </div>
+</main>
+
+<aside class="input-panel">
+  <div class="panel-title">brain dump</div>
+  <div class="dump-area">
+    <textarea id="dumpInput" placeholder="/dnes zavolat BikeUP&#10;/dnes upratat kupelnu&#10;/doma vecer Kvido&#10;/klient Gastro+ jedalne listky&#10;/tyzden clanok Andaluzia&#10;/add-mesiac poistka&#10;bez prikazu → AI rozhodne samo"></textarea>
+  </div>
+  <button class="parse-btn" id="parseBtn" onclick="parseDump()">
+    <div class="spinner" id="spinner"></div>
+    <span id="parseBtnText">spracovať</span>
+  </button>
+  <div class="tips">
+    <div class="tips-title">slash príkazy</div>
+    <div class="tip-line"><code>/dnes</code> → dnešné úlohy</div>
+    <div class="tip-line"><code>/tyzden</code> → tento týždeň</div>
+    <div class="tip-line"><code>/klient Meno</code> → ku klientovi</div>
+    <div class="tip-line"><code>/doma</code> → osobné / rodinné</div>
+    <div class="tip-line"><code>/add-mesiac</code> → nová sekcia</div>
+  </div>
+  <button class="clear-btn" onclick="clearDashboard()">vymazať dashboard</button>
+  <div class="save-indicator" id="saveIndicator">uložené</div>
+</aside>
+
+<script>
+const STORAGE_KEY = 'braindump_v2';
+
+const SYSTEM_PROMPT = `Si asistent pre osobný life dashboard slovenského kreatívca (art director, fotograf, agentúra tamatam). Parsuj prirodzený slovenský text so slash príkazmi.
+
+Slash príkazy (kdekoľvek v riadku):
+- /dnes → today
+- /tyzden → week
+- /klient NazovKlienta → clients pod daným menom
+- /doma → personal
+- /add-NAZOV → vlastná sekcia (napr. /add-mesiac → kľúč "mesiac", label "mesiac")
+
+Bez slash príkazu → rozhodni podľa kontextu:
+- Meno known klienta (BikeUP, Gastro+, Exteco, Buddy, Viva, BSTN, klinikavlna, okidoki, barborareality, tuduu) → clients
+- "dnes", "ráno", "večer", "dnes treba" → today
+- domácnosť, rodina, osobné veci → personal
+- Inak → week
+
+Vráť VÝLUČNE JSON, nič iné:
+{
+  "today": [{"text": "..."}],
+  "week": [{"text": "..."}],
+  "clients": {"NazovKlienta": ["uloha 1"]},
+  "personal": [{"text": "..."}],
+  "custom": {"nazov": {"label": "Pekny nazov", "tasks": ["uloha"]}}
+}
+
+Slash prikaz odfiltruj z textu ulohy. Zachovaj slovencinu. Max 6 slov na ulohu.`;
+
+function emptyData() {
+  return { today: [], week: [], clients: {}, personal: {}, custom: {}, doneItems: new Set() };
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return emptyData();
+    const d = JSON.parse(raw);
+    d.doneItems = new Set(d.doneItemsArr || []);
+    if (!d.custom) d.custom = {};
+    if (!d.personal) d.personal = [];
+    return d;
+  } catch(e) { return emptyData(); }
+}
+
+function saveData() {
+  try {
+    const s = { ...dashboardData, doneItemsArr: [...dashboardData.doneItems] };
+    delete s.doneItems;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+    const el = document.getElementById('saveIndicator');
+    el.classList.add('visible');
+    setTimeout(() => el.classList.remove('visible'), 1400);
+  } catch(e) { console.warn('save failed', e); }
+}
+
+let dashboardData = loadData();
+
+function updateDate() {
+  const now = new Date();
+  const days = ['nedeľa','pondelok','utorok','streda','štvrtok','piatok','sobota'];
+  const months = ['jan','feb','mar','apr','máj','jún','júl','aug','sep','okt','nov','dec'];
+  document.getElementById('dateDisplay').textContent =
+    `${days[now.getDay()]} ${now.getDate()}. ${months[now.getMonth()]} ${now.getFullYear()}`;
+}
+
+async function parseDump() {
+  const input = document.getElementById('dumpInput').value.trim();
+  if (!input) return;
+  const btn = document.getElementById('parseBtn');
+  const spinner = document.getElementById('spinner');
+  const btnText = document.getElementById('parseBtnText');
+  btn.disabled = true; spinner.style.display = 'block'; btnText.textContent = 'spracúvam...';
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: 'user', content: input }]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content.map(b => b.text || '').join('');
+    const parsed = JSON.parse(raw.replace(/```json|```/g,'').trim());
+    mergeData(parsed);
+    saveData();
+    renderAll();
+    document.getElementById('dumpInput').value = '';
+  } catch(e) {
+    console.error(e);
+    alert('Niečo sa pokazilo. Skús znova.');
+  } finally {
+    btn.disabled = false; spinner.style.display = 'none'; btnText.textContent = 'spracovať';
+  }
+}
+
+function mergeData(p) {
+  if (p.today) dashboardData.today.push(...p.today);
+  if (p.week) dashboardData.week.push(...p.week);
+  if (p.clients) {
+    for (const [c, tasks] of Object.entries(p.clients)) {
+      if (!dashboardData.clients[c]) dashboardData.clients[c] = [];
+      dashboardData.clients[c].push(...tasks);
+    }
+  }
+  if (p.personal) {
+    if (!Array.isArray(dashboardData.personal)) dashboardData.personal = [];
+    dashboardData.personal.push(...p.personal);
+  }
+  if (p.custom) {
+    for (const [k, v] of Object.entries(p.custom)) {
+      if (!dashboardData.custom[k]) dashboardData.custom[k] = { label: v.label || k, tasks: [] };
+      dashboardData.custom[k].tasks.push(...(v.tasks || []));
+    }
+  }
+}
+
+function toggleItem(id) {
+  if (dashboardData.doneItems.has(id)) dashboardData.doneItems.delete(id);
+  else dashboardData.doneItems.add(id);
+  saveData();
+  renderAll();
+}
+
+function renderAll() { renderKanban(); renderDashboard(); }
+
+function renderKanban() {
+  const strip = document.getElementById('kanbanStrip');
+  const cols = [];
+
+  cols.push({ key:'today', label:'dnes', dot:'k-dot-today',
+    items: dashboardData.today.map((t,i) => ({ id:`today-${i}`, text: t.text||t })) });
+  cols.push({ key:'week', label:'týždeň', dot:'k-dot-week',
+    items: dashboardData.week.map((t,i) => ({ id:`week-${i}`, text: t.text||t })) });
+
+  for (const [c, tasks] of Object.entries(dashboardData.clients)) {
+    cols.push({ key:`cl-${c}`, label: c, dot:'k-dot-clients',
+      items: tasks.map((t,i) => ({ id:`client-${c}-${i}`, text: t })) });
+  }
+
+  const personal = Array.isArray(dashboardData.personal) ? dashboardData.personal : [];
+  cols.push({ key:'personal', label:'osobné', dot:'k-dot-personal',
+    items: personal.map((t,i) => ({ id:`personal-${i}`, text: t.text||t })) });
+
+  for (const [k, sec] of Object.entries(dashboardData.custom)) {
+    cols.push({ key:`cx-${k}`, label: sec.label, dot:'k-dot-custom',
+      items: sec.tasks.map((t,i) => ({ id:`custom-${k}-${i}`, text: t })) });
+  }
+
+  strip.innerHTML = cols.map(col => {
+    const pending = col.items.filter(i => !dashboardData.doneItems.has(i.id)).length;
+    const cards = col.items.length
+      ? col.items.map(it => {
+          const done = dashboardData.doneItems.has(it.id) ? 'done' : '';
+          return `<div class="k-card ${done}" onclick="toggleItem('${it.id}')" title="${it.text}">${it.text}</div>`;
+        }).join('')
+      : '<div class="k-empty">—</div>';
+    return `<div class="k-col">
+      <div class="k-col-head">
+        <div class="k-dot ${col.dot}"></div>
+        <div class="k-label">${col.label}</div>
+        <div class="k-count">${pending}</div>
+      </div>${cards}
+    </div>`;
+  }).join('');
+}
+
+function renderDashboard() {
+  const container = document.getElementById('sectionsContainer');
+  const statsBar = document.getElementById('statsBar');
+  const personal = Array.isArray(dashboardData.personal) ? dashboardData.personal : [];
+
+  const hasData = dashboardData.today.length || dashboardData.week.length ||
+    Object.keys(dashboardData.clients).length || personal.length ||
+    Object.keys(dashboardData.custom).length;
+
+  if (!hasData) {
+    statsBar.style.display = 'none';
+    container.innerHTML = '<div class="empty-state">napíš čo máš na srdci →</div>';
+    return;
+  }
+
+  statsBar.style.display = 'flex';
+  document.getElementById('statToday').textContent = dashboardData.today.length;
+  document.getElementById('statWeek').textContent = dashboardData.week.length;
+  document.getElementById('statDone').textContent = dashboardData.doneItems.size;
+
+  let html = '';
+
+  if (dashboardData.today.length)
+    html += mkSection('dnes', 'dot-today', dashboardData.today.map((t,i) => ({ id:`today-${i}`, text: t.text||t })));
+  if (dashboardData.week.length)
+    html += mkSection('tento týždeň', 'dot-week', dashboardData.week.map((t,i) => ({ id:`week-${i}`, text: t.text||t })));
+
+  if (Object.keys(dashboardData.clients).length) {
+    html += `<div class="section"><div class="section-header"><div class="section-dot dot-clients"></div><div class="section-label">klienti</div><div class="count-badge">${Object.keys(dashboardData.clients).length}</div></div><div class="client-grid">`;
+    for (const [c, tasks] of Object.entries(dashboardData.clients)) {
+      html += `<div class="client-card"><div class="client-name">${c}</div><div class="client-tasks">`;
+      tasks.forEach((t,i) => {
+        const id = `client-${c}-${i}`;
+        const done = dashboardData.doneItems.has(id) ? 'done' : '';
+        html += `<div class="client-task-line ${done}" onclick="toggleItem('${id}')"><div class="mini-check"></div><span>${t}</span></div>`;
+      });
+      html += `</div></div>`;
+    }
+    html += `</div></div>`;
+  }
+
+  if (personal.length)
+    html += mkSection('osobné', 'dot-personal', personal.map((t,i) => ({ id:`personal-${i}`, text: t.text||t })));
+
+  for (const [k, sec] of Object.entries(dashboardData.custom))
+    html += mkSection(sec.label, 'dot-custom', sec.tasks.map((t,i) => ({ id:`custom-${k}-${i}`, text: t })));
+
+  container.innerHTML = html;
+}
+
+function mkSection(label, dotClass, items) {
+  let h = `<div class="section"><div class="section-header"><div class="section-dot ${dotClass}"></div><div class="section-label">${label}</div><div class="count-badge">${items.length}</div></div><div class="task-list">`;
+  items.forEach(item => {
+    const done = dashboardData.doneItems.has(item.id) ? 'done' : '';
+    h += `<div class="task-item ${done}" onclick="toggleItem('${item.id}')"><div class="task-check"></div><div class="task-text">${item.text}</div></div>`;
+  });
+  return h + `</div></div>`;
+}
+
+function clearDashboard() {
+  if (!confirm('Vymazať celý dashboard?')) return;
+  dashboardData = emptyData();
+  localStorage.removeItem(STORAGE_KEY);
+  renderAll();
+}
+
+updateDate();
+renderAll();
+</script>
+</body>
+</html>
